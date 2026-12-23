@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "items": [
+    {
+      "id": "curated-ceramic-tea",
+      "title": "宋代汝窑天青色极简茶器静物",
+      "modality": "ai_image",
+      "modelTag": "即梦 3.0 / Midjourney v7",
+      "positivePrompt": "宋代汝窑天青色极简茶器置于深胡桃木茶席，晨雾竹影大面积留白，微距釉面冰裂纹开片质感，柔光侧逆光商业摄影 --ar 3:4 --v 7",
+      "negativePrompt": "--no text, watermark, messy background",
+      "notes": "适合做极简中式美学封面或电商主图，即梦与 MJ v7 均出片极稳。",
+      "categoryNames": ["电商摄影", "即梦 / MJ"],
+      "parameters": { "aspectRatio": "3:4" }
+    },
+    {
+      "id": "curated-kling-perfume",
+      "title": "一镜到底水滴微距商业广告运镜",
+      "modality": "ai_video",
+      "modelTag": "可灵 Kling 3.0 / Veo 3.1",
+      "positivePrompt": "高速微距镜头跟随一滴晨露慢动作滑落琥珀玻璃瓶身，触碰水面瞬间激起金色涟漪，镜头丝滑推镜拉远切换至晨雾森林全景，电影级体积光。",
+      "negativePrompt": "",
+      "notes": "配合首尾帧图片锁定产品 Logo 区域，文字畸变率大幅下降。",
+      "categoryNames": ["首尾帧运镜", "可灵 Kling"],
+      "parameters": { "cameraMotion": "微距跟拍 + 推镜拉远", "hasStartEndFrames": true, "timelineBeats": "0-2s 水滴慢动作 → 2-5s 涟漪切全景" }
+    },
+    {
+      "id": "curated-xhs-hook",
+      "title": "小红书真实感体验分享改写助手",
+      "modality": "ai_text",
+      "modelTag": "DeepSeek / 豆包 / Claude",
+      "positivePrompt": "请把我下面这段零散的使用感受，改写成一篇 300 字小红书真实分享笔记：\n- 给出 4 个具体场景切入的标题（禁止夸张感叹号与“家人们谁懂啊”）\n- 正文先说 1 个真实小缺点，再说最打动人的 2 个细节，语气像朋友聊天。",
+      "negativePrompt": "",
+      "notes": "先写 1 个小缺点再夸细节，平台真实感与收藏率明显高于纯吹捧文案。",
+      "categoryNames": ["小红书爆款", "DeepSeek / 豆包"],
+      "parameters": { "applicableModels": "DeepSeek / 豆包 / Claude" }
+    },
+    {
+      "id": "curated-suno-lofi",
+      "title": "雨夜书房 Lo-Fi 治愈纯音乐 BGM",
+      "modality": "ai_audio",
+      "modelTag": "Suno v5.5 / 海绵音乐",
+      "positivePrompt": "[Intro: Soft vinyl crackle & gentle rain outside window]\n[Section A: Warm Fender Rhodes electric piano chord progression]\n[Section B: Mellow muted trumpet solo & soft boom-bap beat]\n[Outro: Rain fades out softly]",
+      "negativePrompt": "",
+      "notes": "无版权风险的 Vlog 与口播短视频背景垫乐模板，不抢人声。",
+      "categoryNames": ["Suno / 海绵音乐"],
+      "parameters": { "musicStyleBox": "Warm Lo-Fi Hip Hop, Cozy Rain Ambience, Rhodes Piano, Instrumental, 82 BPM", "bpm": "82", "vocalStyle": "纯音乐 Instrumental" }
+    },
+    {
+      "id": "curated-3d-blindbox",
+      "title": "3D 盲盒潮玩透明宇航服小猫",
+      "modality": "ai_image",
+      "modelTag": "Flux / ComfyUI / 即梦",
+      "positivePrompt": "Chibi 3D vinyl blind box toy of a ginger cat wearing a transparent retro astronaut helmet, soft matte PVC clay texture, pastel studio rim lighting, clean solid backdrop --ar 1:1",
+      "negativePrompt": "--no ugly, extra limbs, lowres, jpeg artifacts",
+      "notes": "换掉 ginger cat 即可秒变任意动物或人物 IP 潮玩。",
+      "categoryNames": ["即梦 / MJ"],
+      "parameters": { "aspectRatio": "1:1" }
+    },
+    {
+      "id": "curated-skill-review",
+      "title": "code-ux-audit 极简体验自查 Skill",
+      "modality": "ai_skill",
+      "modelTag": "Claude Code / Cursor",
+      "positivePrompt": "---\nname: code-ux-audit\ndescription: 按“复杂留给系统、简单留给用户”8条准则审查前端或移动页面交互摩擦与误操作隐患\n---\n逐页检查目标代码：1) 系统能推断的不问用户 2) 无用控件不出现 3) 破坏性操作有撤回或确认 4) 清除工程师黑话。",
+      "negativePrompt": "",
+      "notes": "每次新页面做完让 AI 跑一遍自查，大幅减少返工。",
+      "categoryNames": ["Agent Skill", "Claude / ChatGPT"],
+      "parameters": { "skillName": "code-ux-audit", "targetDirectory": ".claude/skills/" }
+    }
+  ]
+}

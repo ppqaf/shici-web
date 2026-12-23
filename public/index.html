@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>拾词 · AI 提示词与成品收藏库</title>
+  <meta name="description" content="拾词 PromptVault — 免费托管于 GitHub Pages 的多模态 AI 提示词与高清成品离线收藏 PWA 应用，支持 iPhone 添加到桌面、本机无损存图存视频与通用备份。" />
+  <meta name="theme-color" content="#2563EB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="拾词" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  <main class="app-shell" id="app-root">
+    <!-- Tab 1: 画廊 -->
+    <section id="view-gallery">
+      <header class="top-header">
+        <div class="header-row">
+          <h1 class="page-title">拾词</h1>
+          <button id="btn-toggle-layout" class="icon-btn" type="button" aria-label="切换画廊与列表视图">
+            列表
+          </button>
+        </div>
+        <div class="search-wrap">
+          <span aria-hidden="true" style="color: var(--text-tertiary);">⌕</span>
+          <input id="gallery-search" type="search" placeholder="搜索提示词、模型或分类…" autocomplete="off" />
+          <button id="gallery-search-clear" class="search-clear-btn hidden" type="button" aria-label="清空搜索">✕</button>
+        </div>
+      </header>
+
+      <div id="gallery-modality-bar" class="chip-scroll"></div>
+      <div id="gallery-active-category-bar" class="active-filter-bar hidden"></div>
+      <div id="gallery-content" class="gallery-body"></div>
+    </section>
+
+    <!-- Tab 2: 收件箱 -->
+    <section id="view-inbox" class="hidden">
+      <header class="top-header">
+        <div class="header-row">
+          <h1 class="page-title">收件箱</h1>
+          <button id="btn-archive-all" class="text-btn hidden" type="button">全部移入画廊</button>
+        </div>
+      </header>
+      <div id="inbox-content" class="section-wrap"></div>
+    </section>
+
+    <!-- Tab 3: 分类库 -->
+    <section id="view-collections" class="hidden">
+      <header class="top-header">
+        <div class="header-row">
+          <h1 class="page-title">分类库</h1>
+        </div>
+      </header>
+      <div id="collections-content" class="section-wrap"></div>
+    </section>
+
+    <!-- 单手右下角悬浮录入按钮 -->
+    <button id="btn-fab-new" class="fab" type="button" aria-label="记一条新配方">
+      <span style="font-size: 18px; line-height: 1;">+</span>
+      <span>记一条</span>
+    </button>
+  </main>
+
+  <!-- 底部严格锁死三标签栏 -->
+  <nav class="tabbar" aria-label="主导航">
+    <div class="tabbar-inner">
+      <button class="tab-btn active" data-tab="gallery" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>画廊</span>
+      </button>
+      <button class="tab-btn" data-tab="inbox" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <span>收件箱</span>
+        <span id="inbox-badge" class="tab-badge hidden">0</span>
+      </button>
+      <button class="tab-btn" data-tab="collections" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>分类库</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 隐藏导入文件输入框 -->
+  <input id="input-import-pack" type="file" accept=".pvault,.zip,application/zip" class="hidden" />
+
+  <!-- 动态弹窗宿主（详情 / 编辑 / 新增分类 / 全屏看图） -->
+  <div id="modal-root"></div>
+  <div id="zoom-root"></div>
+
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
