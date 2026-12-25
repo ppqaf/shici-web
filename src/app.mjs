@@ -365,10 +365,14 @@ function renderMasonryCardHtml(item, catMap) {
 
   let coverHtml = '';
   if (cover) {
+    const mediaCount = (item.attachments || []).length;
+    const badgeText = cover.kind === 'video'
+      ? `▶ ${formatDuration(cover.durationSeconds) || '视频'}`
+      : (mediaCount > 1 ? `1/${mediaCount}` : '');
     coverHtml = `
       <div class="card-cover">
         <img data-media-thumb="${escHtml(cover.id)}" alt="${escHtml(getDisplayTitle(item))}" style="min-height:110px;" />
-        ${cover.kind === 'video' ? `<span class="video-badge">▶ ${escHtml(formatDuration(cover.durationSeconds) || '视频')}</span>` : ''}
+        ${badgeText ? `<span class="video-badge">${escHtml(badgeText)}</span>` : ''}
       </div>
     `;
   } else if (item.modality === 'ai_audio') {
@@ -797,39 +801,58 @@ function openDetailModal(item) {
   const modalRoot = document.getElementById('modal-root');
 
   const render = async () => {
-    const activeAtt = atts[activeAttIdx] || null;
+    // 预加载所有附件 URL，保证左右滑瞬间出图零白屏
+    const resolvedUrls = await Promise.all(
+      atts.map(a => ensureMediaUrl(a.id, true))
+    );
+
     let mediaHtml = '';
-    if (activeAtt) {
-      const origUrl = await ensureMediaUrl(activeAtt.id, true);
-      if (activeAtt.kind === 'video' && origUrl) {
-        mediaHtml = `<video src="${origUrl}" controls playsinline style="width:100%;max-height:320px;border-radius:16px;background:#000;"></video>`;
-      } else if (activeAtt.kind === 'audio' && origUrl) {
-        mediaHtml = `
-          <div class="form-box">
-            <div style="font-weight:700;font-size:14px;">♫ ${escHtml(activeAtt.originalFileName || '音频成品')}</div>
-            <audio src="${origUrl}" controls style="width:100%;"></audio>
+    if (atts.length > 0) {
+      const firstAtt = atts[activeAttIdx] || atts[0];
+      const slidesHtml = atts.map((att, idx) => {
+        const url = resolvedUrls[idx];
+        if (att.kind === 'video' && url) {
+          return `<div class="media-slide" data-slide-idx="${idx}"><video src="${url}" controls playsinline></video></div>`;
+        }
+        if (att.kind === 'audio' && url) {
+          return `
+            <div class="media-slide" data-slide-idx="${idx}" style="padding:18px;">
+              <div style="width:100%;display:flex;flex-direction:column;gap:10px;">
+                <div style="font-weight:700;font-size:14px;">♫ ${escHtml(att.originalFileName || '音频成品')}</div>
+                <audio src="${url}" controls style="width:100%;"></audio>
+              </div>
+            </div>
+          `;
+        }
+        if (att.kind === 'image' && url) {
+          return `<div class="media-slide" data-slide-idx="${idx}"><img src="${url}" data-zoom-idx="${idx}" alt="${escHtml(getDisplayTitle(item))} (${idx + 1}/${atts.length})" /></div>`;
+        }
+        return `<div class="media-slide" data-slide-idx="${idx}" style="color:var(--text-secondary);font-size:13px;">附件：${escHtml(att.originalFileName || '')}</div>`;
+      }).join('');
+
+      mediaHtml = `
+        <div class="media-carousel-shell">
+          <div class="media-carousel-track" id="detail-carousel-track">
+            ${slidesHtml}
           </div>
-        `;
-      } else if (activeAtt.kind === 'image' && origUrl) {
-        mediaHtml = `
-          <div style="position:relative;cursor:zoom-in;" id="btn-open-zoom">
-            <img src="${origUrl}" alt="" style="width:100%;max-height:360px;object-fit:contain;background:var(--surface);border-radius:16px;display:block;" />
-            <span style="position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,0.55);color:#fff;font-size:11px;padding:4px 10px;border-radius:999px;">点图看原画</span>
-          </div>
-        `;
-      }
-      mediaHtml += `
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
-          <span>${escHtml((activeAtt.fileExtension || '').toUpperCase())} · ${formatBytes(activeAtt.fileSizeBytes)}</span>
-          ${activeAtt.pixelWidth ? `<span>${activeAtt.pixelWidth} × ${activeAtt.pixelHeight}</span>` : ''}
+          ${atts.length > 1 ? `<span class="carousel-counter" id="detail-carousel-counter">1 / ${atts.length}</span>` : ''}
+          ${firstAtt.kind === 'image' ? `<span class="carousel-zoom-hint" id="detail-zoom-hint">点图看原画</span>` : `<span class="carousel-zoom-hint hidden" id="detail-zoom-hint">点图看原画</span>`}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-secondary);">
+          <span id="detail-meta-left">${escHtml((firstAtt.fileExtension || '').toUpperCase())} · ${formatBytes(firstAtt.fileSizeBytes)}</span>
+          <span id="detail-meta-right">${firstAtt.pixelWidth ? `${firstAtt.pixelWidth} × ${firstAtt.pixelHeight}` : ''}</span>
         </div>
       `;
+
       if (atts.length > 1) {
         mediaHtml += `
-          <div class="thumb-strip">
+          <div class="carousel-dots" id="detail-carousel-dots">
+            ${atts.map((_, i) => `<button type="button" class="carousel-dot ${i === activeAttIdx ? 'active' : ''}" data-pick-att="${i}" aria-label="第 ${i + 1} 张"></button>`).join('')}
+          </div>
+          <div class="thumb-strip" id="detail-thumb-strip">
             ${atts.map((a, i) => `
-              <div class="thumb-tile" data-pick-att="${i}" style="cursor:pointer;border:2px solid ${i === activeAttIdx ? 'var(--primary)' : 'transparent'};">
-                ${a.kind === 'image' ? `<img data-media-thumb="${escHtml(a.id)}" alt="" />` : `<span>${a.kind === 'video' ? '▶' : '♫'}</span>`}
+              <div class="thumb-tile ${i === activeAttIdx ? 'active' : 'dimmed'}" data-pick-att="${i}" style="cursor:pointer;">
+                ${a.kind === 'image' ? `<img data-media-thumb="${escHtml(a.id)}" alt="第 ${i + 1} 张缩略图" />` : `<span style="font-size:20px;">${a.kind === 'video' ? '▶' : '♫'}</span>`}
               </div>
             `).join('')}
           </div>
@@ -933,6 +956,81 @@ function openDetailModal(item) {
 
     hydrateMediaImages(modalRoot);
 
+    // 轻量同步当前页码 UI（绝不重绘整个弹窗，丝滑零闪烁）
+    const track = document.getElementById('detail-carousel-track');
+    const syncSlideUI = (newIdx, { scrollThumb = true } = {}) => {
+      if (newIdx < 0 || newIdx >= atts.length) return;
+      if (newIdx !== activeAttIdx && track) {
+        track.querySelectorAll('video, audio').forEach(el => {
+          try { el.pause(); } catch {}
+        });
+      }
+      activeAttIdx = newIdx;
+      const att = atts[newIdx];
+      const counterEl = document.getElementById('detail-carousel-counter');
+      if (counterEl) counterEl.textContent = `${newIdx + 1} / ${atts.length}`;
+      const hintEl = document.getElementById('detail-zoom-hint');
+      if (hintEl) hintEl.classList.toggle('hidden', att.kind !== 'image');
+      const leftEl = document.getElementById('detail-meta-left');
+      if (leftEl) leftEl.textContent = `${(att.fileExtension || '').toUpperCase()} · ${formatBytes(att.fileSizeBytes)}`;
+      const rightEl = document.getElementById('detail-meta-right');
+      if (rightEl) rightEl.textContent = att.pixelWidth ? `${att.pixelWidth} × ${att.pixelHeight}` : '';
+
+      modalRoot.querySelectorAll('#detail-carousel-dots .carousel-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === newIdx);
+      });
+      modalRoot.querySelectorAll('#detail-thumb-strip .thumb-tile').forEach((tile, i) => {
+        const isAct = i === newIdx;
+        tile.classList.toggle('active', isAct);
+        tile.classList.toggle('dimmed', !isAct);
+        if (isAct && scrollThumb) {
+          tile.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+    };
+
+    const scrollToSlide = (idx, smooth = true) => {
+      if (!track || idx < 0 || idx >= atts.length) return;
+      const width = track.clientWidth || 1;
+      track.scrollTo({ left: idx * width, behavior: smooth ? 'smooth' : 'instant' });
+      syncSlideUI(idx);
+    };
+
+    if (track && atts.length > 1) {
+      let scrollRaf = null;
+      track.addEventListener('scroll', () => {
+        if (scrollRaf) cancelAnimationFrame(scrollRaf);
+        scrollRaf = requestAnimationFrame(() => {
+          const width = track.clientWidth || 1;
+          const idx = Math.round(track.scrollLeft / width);
+          if (idx !== activeAttIdx && idx >= 0 && idx < atts.length) {
+            syncSlideUI(idx);
+          }
+        });
+      }, { passive: true });
+    }
+
+    // 点选缩略图或圆点平滑切到对应大图
+    modalRoot.querySelectorAll('[data-pick-att]').forEach(el => {
+      el.addEventListener('click', () => {
+        scrollToSlide(Number(el.dataset.pickAtt), true);
+      });
+    });
+
+    // 点大图进入全屏多图左右滑动查看器，关闭时自动同步你滑到的那一页
+    modalRoot.querySelectorAll('[data-zoom-idx]').forEach(imgEl => {
+      imgEl.addEventListener('click', () => {
+        const clickedAttIdx = Number(imgEl.dataset.zoomIdx);
+        const imageSlides = atts
+          .map((a, origIdx) => ({ att: a, url: resolvedUrls[origIdx], origIdx }))
+          .filter(x => x.att.kind === 'image' && x.url);
+        const startLightIdx = Math.max(0, imageSlides.findIndex(x => x.origIdx === clickedAttIdx));
+        openFullScreenZoom(imageSlides, startLightIdx, finalOrigIdx => {
+          scrollToSlide(finalOrigIdx, false);
+        });
+      });
+    });
+
     document.getElementById('detail-close')?.addEventListener('click', closeModal);
     document.getElementById('detail-backdrop')?.addEventListener('click', e => {
       if (e.target.id === 'detail-backdrop') closeModal();
@@ -970,19 +1068,6 @@ function openDetailModal(item) {
     if (hasNeg) wireCopy('copy-neg-btn', item.negativePrompt);
     if (hasStyleBox) wireCopy('copy-style-box', item.parameters.musicStyleBox);
 
-    document.getElementById('btn-open-zoom')?.addEventListener('click', async () => {
-      if (!activeAtt) return;
-      const url = await ensureMediaUrl(activeAtt.id, true);
-      if (url) openFullScreenZoom(url, activeAtt.pixelWidth ? `${activeAtt.pixelWidth} × ${activeAtt.pixelHeight}` : '');
-    });
-
-    modalRoot.querySelectorAll('[data-pick-att]').forEach(el => {
-      el.addEventListener('click', () => {
-        activeAttIdx = Number(el.dataset.pickAtt);
-        render();
-      });
-    });
-
     document.getElementById('detail-toggle-inbox')?.addEventListener('click', async () => {
       const prev = item.isInInbox;
       item.isInInbox = !prev;
@@ -1011,28 +1096,135 @@ function openDetailModal(item) {
   render();
 }
 
-function openFullScreenZoom(imageUrl, caption) {
+/**
+ * 全屏多图原画查看器：支持左右滑动翻页 + 双击/按钮缩放 + 关闭自动同步详情页当前张
+ */
+function openFullScreenZoom(imageSlides, startIdx = 0, onCloseSync = null) {
+  if (!imageSlides || imageSlides.length === 0) return;
+  let currentIdx = Math.min(Math.max(0, startIdx), imageSlides.length - 1);
   let zoom = 1;
   const root = document.getElementById('zoom-root');
+
+  const captionFor = idx => {
+    const a = imageSlides[idx]?.att;
+    if (!a) return '';
+    return a.pixelWidth ? `${a.pixelWidth} × ${a.pixelHeight} · ${formatBytes(a.fileSizeBytes)}` : formatBytes(a.fileSizeBytes);
+  };
+
   root.innerHTML = `
     <div class="zoom-overlay" id="zoom-overlay">
-      <div class="zoom-img-wrap">
-        <img id="zoom-target-img" src="${imageUrl}" alt="原画预览" />
+      <div class="zoom-topbar">
+        <span id="zoom-counter" style="font-size:14px;font-weight:700;">
+          ${imageSlides.length > 1 ? `${currentIdx + 1} / ${imageSlides.length}` : '原画预览'}
+        </span>
+        <span id="zoom-caption" style="font-size:12px;color:rgba(255,255,255,0.72);">${escHtml(captionFor(currentIdx))}</span>
+        <button id="zoom-close" class="text-btn" style="color:#fff;" type="button">关闭</button>
       </div>
+
+      <div class="zoom-carousel" id="zoom-carousel">
+        ${imageSlides.map((s, i) => `
+          <div class="zoom-slide" data-zoom-slide="${i}">
+            <img src="${s.url}" data-zoom-img="${i}" alt="原画 ${i + 1}" />
+          </div>
+        `).join('')}
+      </div>
+
       <div class="zoom-controls">
-        ${caption ? `<span style="color:rgba(255,255,255,0.75);font-size:12px;">${escHtml(caption)}</span>` : ''}
+        ${imageSlides.length > 1 ? `<button id="zoom-prev" class="btn-subtle" style="background:rgba(255,255,255,0.16);color:#fff;border:none;" type="button">上一张</button>` : ''}
         <button id="zoom-out" class="btn-subtle" style="background:rgba(255,255,255,0.16);color:#fff;border:none;" type="button">缩小</button>
         <button id="zoom-in" class="btn-subtle" style="background:rgba(255,255,255,0.16);color:#fff;border:none;" type="button">放大</button>
-        <button id="zoom-close" class="btn-primary" type="button">关闭</button>
+        ${imageSlides.length > 1 ? `<button id="zoom-next" class="btn-subtle" style="background:rgba(255,255,255,0.16);color:#fff;border:none;" type="button">下一张</button>` : ''}
       </div>
     </div>
   `;
-  const img = document.getElementById('zoom-target-img');
-  const applyZoom = () => { img.style.transform = `scale(${zoom})`; };
-  img.addEventListener('dblclick', () => { zoom = zoom > 1.2 ? 1 : 2.2; applyZoom(); });
-  document.getElementById('zoom-in').addEventListener('click', () => { zoom = Math.min(4, zoom + 0.6); applyZoom(); });
-  document.getElementById('zoom-out').addEventListener('click', () => { zoom = Math.max(1, zoom - 0.6); applyZoom(); });
-  document.getElementById('zoom-close').addEventListener('click', () => { root.innerHTML = ''; });
+
+  const overlay = document.getElementById('zoom-overlay');
+  const carousel = document.getElementById('zoom-carousel');
+  const getActiveImg = () => carousel.querySelector(`[data-zoom-img="${currentIdx}"]`);
+  const resetZoomAll = () => {
+    zoom = 1;
+    carousel.querySelectorAll('img').forEach(im => { im.style.transform = 'scale(1)'; });
+    carousel.style.overflowX = 'auto';
+    overlay?.classList.remove('is-zoomed');
+  };
+  const applyZoom = () => {
+    const im = getActiveImg();
+    if (im) im.style.transform = `scale(${zoom})`;
+    // 放大看细节时锁住翻页防误触，缩回 1x 立刻恢复丝滑左右翻页
+    const zoomed = zoom > 1.05;
+    carousel.style.overflowX = zoomed ? 'hidden' : 'auto';
+    overlay?.classList.toggle('is-zoomed', zoomed);
+  };
+
+  const updateTopMeta = idx => {
+    currentIdx = idx;
+    const counter = document.getElementById('zoom-counter');
+    if (counter && imageSlides.length > 1) counter.textContent = `${idx + 1} / ${imageSlides.length}`;
+    const cap = document.getElementById('zoom-caption');
+    if (cap) cap.textContent = captionFor(idx);
+  };
+
+  // 初始定位到点开的那一张
+  requestAnimationFrame(() => {
+    const w = carousel.clientWidth || window.innerWidth;
+    carousel.scrollTo({ left: currentIdx * w, behavior: 'instant' });
+  });
+
+  if (imageSlides.length > 1) {
+    let raf = null;
+    carousel.addEventListener('scroll', () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const w = carousel.clientWidth || 1;
+        const idx = Math.round(carousel.scrollLeft / w);
+        if (idx !== currentIdx && idx >= 0 && idx < imageSlides.length) {
+          resetZoomAll();
+          updateTopMeta(idx);
+        }
+      });
+    }, { passive: true });
+  }
+
+  carousel.querySelectorAll('img').forEach(im => {
+    let lastTapAt = 0;
+    const toggleDoubleZoom = () => {
+      zoom = zoom > 1.2 ? 1 : 2.2;
+      applyZoom();
+    };
+    im.addEventListener('dblclick', toggleDoubleZoom);
+    im.addEventListener('touchend', e => {
+      if (e.changedTouches.length !== 1) return;
+      const now = Date.now();
+      if (now - lastTapAt < 280) {
+        e.preventDefault();
+        toggleDoubleZoom();
+        lastTapAt = 0;
+      } else {
+        lastTapAt = now;
+      }
+    });
+  });
+
+  document.getElementById('zoom-in')?.addEventListener('click', () => { zoom = Math.min(4, zoom + 0.6); applyZoom(); });
+  document.getElementById('zoom-out')?.addEventListener('click', () => { zoom = Math.max(1, zoom - 0.6); applyZoom(); });
+  document.getElementById('zoom-prev')?.addEventListener('click', () => {
+    const next = Math.max(0, currentIdx - 1);
+    resetZoomAll();
+    carousel.scrollTo({ left: next * (carousel.clientWidth || 1), behavior: 'smooth' });
+    updateTopMeta(next);
+  });
+  document.getElementById('zoom-next')?.addEventListener('click', () => {
+    const next = Math.min(imageSlides.length - 1, currentIdx + 1);
+    resetZoomAll();
+    carousel.scrollTo({ left: next * (carousel.clientWidth || 1), behavior: 'smooth' });
+    updateTopMeta(next);
+  });
+
+  document.getElementById('zoom-close')?.addEventListener('click', () => {
+    const finalOrigIdx = imageSlides[currentIdx]?.origIdx ?? 0;
+    root.innerHTML = '';
+    if (onCloseSync) onCloseSync(finalOrigIdx);
+  });
 }
 
 // ==================== 新建 / 编辑抽屉（智能拆解 + 防误丢 + 统一收件箱规则） ====================

@@ -598,10 +598,16 @@ html, body {
 .modal-body {
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* 防止 iOS Safari 在纵向滚动 flex 容器里把缩略图条或子区块挤压裁剪 */
+.modal-body > * {
+  flex-shrink: 0;
 }
 
 .form-box {
@@ -683,18 +689,135 @@ html, body {
   -webkit-user-select: text;
 }
 
-/* 附件缩略图条 */
+/* 详情页原生手感多图左右滑动轮播 */
+.media-carousel-shell {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.media-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.media-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.media-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  min-height: 220px;
+}
+
+.media-slide img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  display: block;
+  cursor: zoom-in;
+}
+
+.media-slide video {
+  width: 100%;
+  max-height: 360px;
+  background: #000;
+  display: block;
+}
+
+.carousel-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(17, 24, 39, 0.68);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.carousel-zoom-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(17, 24, 39, 0.62);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.carousel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-tertiary);
+  opacity: 0.45;
+  transition: width 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.carousel-dot.active {
+  width: 18px;
+  opacity: 1;
+  background: var(--primary);
+}
+
+/* 附件缩略图条（明确禁止被 flex 压缩，留出删除按钮顶部空间） */
 .thumb-strip {
   display: flex;
+  align-items: center;
   gap: 10px;
   overflow-x: auto;
-  padding: 4px 0;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 4px 8px;
+  min-height: 92px;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+
+.thumb-strip::-webkit-scrollbar {
+  display: none;
 }
 
 .thumb-tile {
   position: relative;
-  width: 74px;
-  height: 74px;
+  width: 72px;
+  height: 72px;
   border-radius: 12px;
   flex-shrink: 0;
   background: var(--subtle);
@@ -702,14 +825,25 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: visible;
+  border: 2px solid transparent;
+  transition: border-color 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
+}
+
+.thumb-tile.active {
+  border-color: var(--primary);
+  opacity: 1;
+}
+
+.thumb-tile.dimmed {
+  opacity: 0.68;
 }
 
 .thumb-tile img {
-  width: 74px;
-  height: 74px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: 10px;
+  display: block;
 }
 
 .thumb-remove {
@@ -730,40 +864,77 @@ html, body {
   justify-content: center;
 }
 
-/* 全屏原图缩放查看器 */
+/* 全屏多图左右滑动 + 缩放原画查看器 */
 .zoom-overlay {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(0, 0, 0, 0.96);
+  background: rgba(0, 0, 0, 0.97);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-.zoom-img-wrap {
+.zoom-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.zoom-carousel {
   flex: 1;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  min-height: 0;
+  touch-action: pan-x pinch-zoom;
+}
+
+.zoom-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.zoom-slide {
+  flex: 0 0 100%;
   width: 100%;
-  overflow: auto;
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px;
 }
 
-.zoom-img-wrap img {
+.zoom-overlay.is-zoomed .zoom-slide {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.zoom-slide img {
   max-width: 100%;
-  max-height: 82dvh;
+  max-height: 100%;
+  object-fit: contain;
   transition: transform 0.2s ease;
-  border-radius: 8px;
+  border-radius: 4px;
+  display: block;
 }
 
 .zoom-controls {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 12px 0;
+  padding: 12px 16px;
+  flex-shrink: 0;
 }
 
 /* 全局可撤回 Toast 胶囊 */

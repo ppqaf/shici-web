@@ -128,3 +128,18 @@ test('6. 站点构建脚本产出完整离线包、每日精选 JSON 与防缓�
   assert.ok(!swText.includes('__BUILD_STAMP__'), 'sw.js 必须已替换缓存版本号');
   assert.ok(result.curatedCount >= 6);
 });
+
+test('7. 多图左右滑动轮播与防 iOS Safari 缩略图挤压规则在构建产物中生效', () => {
+  const result = buildSite();
+  const cssText = fs.readFileSync(path.join(result.distDir, 'styles.css'), 'utf-8');
+  assert.ok(cssText.includes('.modal-body > *'), '必须禁止 iOS Safari 纵向 flex 挤压子元素');
+  assert.ok(cssText.includes('flex-shrink: 0;'));
+  assert.ok(cssText.includes('scroll-snap-type: x mandatory;'));
+  assert.ok(cssText.includes('.zoom-carousel'));
+
+  const appText = fs.readFileSync(path.join(result.distDir, 'src', 'app.mjs'), 'utf-8');
+  assert.ok(appText.includes('detail-carousel-track'));
+  assert.ok(appText.includes('zoom-carousel'));
+  assert.ok(appText.includes('onCloseSync'));
+});
+
